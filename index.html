@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>基于战略地图的重庆五星级酒店绩效考核体系设计模拟器</title>
+  <style>
+    :root {
+      --nav: #10233f;
+      --nav2: #17375e;
+      --gold: #c99b3b;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --line: #d9e1ec;
+      --text: #243044;
+      --muted: #6b778c;
+      --ok: #178f52;
+      --bad: #c93737;
+      --warn: #a36a00;
+      --blue: #1d5fa7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+    }
+    aside {
+      background: linear-gradient(180deg, var(--nav), var(--nav2));
+      color: #fff;
+      padding: 20px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+    .subbrand {
+      font-size: 12px;
+      color: #d7e4f5;
+      margin-bottom: 18px;
+    }
+    .progress-wrap {
+      background: rgba(255,255,255,.15);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress {
+      height: 8px;
+      background: var(--gold);
+      width: 0%;
+      transition: .25s;
+    }
+    .step {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #eaf1fb;
+    }
+    .step:hover { background: rgba(255,255,255,.08); }
+    .step.active { background: rgba(201,155,59,.28); border: 1px solid rgba(201,155,59,.55); }
+    .step.done .dot { background: var(--gold); }
+    .dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.18);
+      font-size: 12px;
+      flex: 0 0 auto;
+    }
+    main {
+      padding: 26px;
+      overflow: auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 22px; }
+    h3 { font-size: 18px; color: var(--nav2); }
+    .hint {
+      background: #fff8e9;
+      border: 1px solid #f0d69b;
+      color: #72500f;
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin: 10px 0 18px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(16,35,63,.06);
+    }
+    .hotel-card {
+      cursor: pointer;
+      transition: .2s;
+      min-height: 230px;
+    }
+    .hotel-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(16,35,63,.12); }
+    .hotel-card.selected {
+      border: 2px solid var(--gold);
+      background: #fffaf0;
+    }
+    .tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #e9f1fb;
+      color: var(--blue);
+      font-size: 12px;
+      margin: 2px 4px 2px 0;
+    }
+    .tag.core { background: #fff0cf; color: #8a5b00; border: 1px solid #e8c16a; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .small { font-size: 12px; color: var(--muted); }
+    .org {
+      font-size: 13px;
+      line-height: 1.7;
+      background: #fbfcff;
+      border: 1px dashed #ccd7e6;
+      border-radius: 14px;
+      padding: 12px;
+      white-space: pre-wrap;
+      max-height: 420px;
+      overflow: auto;
+    }
+    .panel-title {
+      display:flex; justify-content:space-between; gap:10px; align-items:center;
+      margin-bottom: 10px;
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 110px 90px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eef2f7;
+    }
+    .item-row:last-child { border-bottom: 0; }
+    input[type="number"], input[type="text"], select, textarea {
+      width: 100%;
+      border: 1px solid #ccd7e6;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 100px; }
+    label { cursor: pointer; }
+    .sum {
+      margin-top: 12px;
+      font-weight: 700;
+    }
+    .sum.ok { color: var(--ok); }
+    .sum.bad { color: var(--bad); }
+    .buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 22px;
+      position: sticky;
+      bottom: 0;
+      padding: 14px 0 0;
+      background: linear-gradient(180deg, rgba(245,247,251,0), var(--bg) 30%);
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--nav2);
+    }
+    button.secondary { background: #6d7d91; }
+    button.gold { background: var(--gold); color: #1c2433; }
+    button.danger { background: var(--bad); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      margin: 10px 0 18px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #d8e0ea;
+      padding: 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th { background: #eef4fb; color: #18365a; }
+    .chain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .chain .node {
+      padding: 9px 12px;
+      background: #fff;
+      border: 1px solid #d7e2f0;
+      border-radius: 14px;
+      box-shadow: 0 3px 10px rgba(16,35,63,.04);
+    }
+    .arrow { color: var(--gold); font-weight: 900; }
+    .tabs {
+      display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;
+    }
+    .tab {
+      color: var(--text);
+      background:#fff;
+      border:1px solid var(--line);
+      padding:8px 12px;
+    }
+    .tab.active { background: var(--nav2); color:#fff; }
+    .report {
+      background:#fff;
+      border:1px solid var(--line);
+      padding: 28px;
+      border-radius: 18px;
+      line-height: 1.7;
+    }
+    .report h2 { border-bottom: 2px solid #d9e1ec; padding-bottom: 6px; margin-top: 26px; }
+    .lock {
+      background:#e9f8ef; border:1px solid #a9d8bd; color:#16623a; padding:10px; border-radius:12px;
+    }
+
+    .metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      border-bottom: 1px dotted var(--blue);
+      color: var(--blue);
+      font-weight: 600;
+    }
+    .metric:hover { color: var(--gold); border-bottom-color: var(--gold); }
+    .metric::after {
+      content: "?";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e9f1fb;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(16, 35, 63, .42);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal-card {
+      width: min(720px, 96vw);
+      max-height: 86vh;
+      overflow: auto;
+      background: #fff;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      box-shadow: 0 28px 80px rgba(0,0,0,.22);
+      padding: 22px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-card h2 { margin: 0; color: var(--nav2); }
+    .close-btn {
+      background: #eef2f7;
+      color: var(--text);
+      padding: 8px 12px;
+    }
+    .formula {
+      background: #f6f9fd;
+      border: 1px solid #dce6f2;
+      border-radius: 14px;
+      padding: 12px;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      margin: 8px 0 12px;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; }
+      .grid.two, .grid.three { grid-template-columns: 1fr; }
+      .item-row { grid-template-columns: 1fr 90px; }
+      .item-row .type { grid-column: 1 / -1; }
+    }
+    @media print {
+      aside, .buttons, .topbar button, .no-print { display:none !important; }
+      .app { display:block; }
+      main { padding:0; }
+      .report { border:0; padding:0; }
+      body { background:#fff; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">重庆五星级酒店<br>绩效考核体系设计模拟器</div>
+    <div class="subbrand">战略地图 · BSC · KPI · OKR · 个人/团队绩效</div>
+    <div class="progress-wrap"><div class="progress" id="progress"></div></div>
+    <div id="steps"></div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle"></h1>
+        <div class="muted" id="pageDesc"></div>
+      </div>
+      <button class="secondary no-print" onclick="resetAll()">重置数据</button>
+    </div>
+    <div id="content"></div>
+    <div class="buttons no-print">
+      <button class="secondary" id="prevBtn" onclick="prevStep()">上一步</button>
+      <button onclick="saveState(true)">保存本步</button>
+      <button class="gold" id="nextBtn" onclick="nextStep()">下一步</button>
+    </div>
+  </main>
+</div>
+
+<div class="modal-mask" id="metricModal" onclick="if(event.target.id==='metricModal') closeMetricModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="metricTitle">指标解释</h2>
+        <div class="muted" id="metricSubtitle"></div>
+      </div>
+      <button class="close-btn" onclick="closeMetricModal()">关闭</button>
+    </div>
+    <div id="metricBody"></div>
+  </div>
+</div>
+
+<script>
+const steps = [
+  ["酒店案例选择", "选择一种重庆五星级酒店情境，并查看岗位组织图。"],
+  ["经营目标设定", "从财务、客户、流程、学习成长四个方面选择经营目标并分配权重。"],
+  ["战略地图设计", "将经营目标转化为战略因果链。"],
+  ["BSC 维度权重", "确定财务、客户、内部流程、学习成长四个维度的权重。"],
+  ["部门识别与权重", "根据战略目标识别主责、协同和支撑部门。"],
+  ["部门指标设计", "为各部门选择结果、行为和特质指标。"],
+  ["岗位层级设计", "按照高层、中层、基层设置岗位与指标结构。"],
+  ["个人绩效指标设计", "为典型岗位选择个人绩效指标。"],
+  ["个人与团队绩效结合", "设置个人绩效与团队/部门绩效的组合比例。"],
+  ["考核周期与方法", "选择考核周期和 KPI、BSC、OKR、360 等方法。"],
+  ["绩效结果应用", "确定绩效结果如何用于奖金、晋升、培训与改进。"],
+  ["方案预览与下载", "生成完整绩效考核方案，确认并下载。"]
+];
+
+
+const metricDictionary = {
+  "RevPAR": {
+    cn:"每间可供出租客房收入",
+    meaning:"衡量酒店客房收益管理能力，综合反映出租率和平均房价，是酒店行业非常核心的经营指标。",
+    formula:"RevPAR = 客房总收入 ÷ 可供出租客房数；或 RevPAR = ADR × OCC",
+    departments:"收益管理部、市场销售部、前厅部、房务部",
+    tip:"适合用于酒店整体、房务总监、收益管理和市场销售部门考核。"
+  },
+  "ADR": {
+    cn:"平均每日房价",
+    meaning:"反映酒店已售客房的平均价格水平，是价格策略和客源结构的重要结果。",
+    formula:"ADR = 客房收入 ÷ 已售客房数",
+    departments:"收益管理部、市场销售部、前厅部",
+    tip:"ADR提高并不一定代表收益最优，需要结合入住率和RevPAR一起分析。"
+  },
+  "OCC": {
+    cn:"入住率",
+    meaning:"反映可供出租客房被实际销售的比例，体现市场需求和销售能力。",
+    formula:"OCC = 已售客房数 ÷ 可供出租客房数 × 100%",
+    departments:"市场销售部、前厅部、收益管理部",
+    tip:"入住率过高但ADR过低，可能意味着价格策略不足。"
+  },
+  "GOP": {
+    cn:"营业毛利润",
+    meaning:"反映酒店在扣除运营成本后的经营盈利能力，常用于高层经营绩效考核。",
+    formula:"GOP = 营业收入 - 营业成本 - 运营费用",
+    departments:"总经理室、财务部、各经营部门",
+    tip:"GOP适合高层和部门负责人，不宜直接作为基层员工核心指标。"
+  },
+  "GOPPAR": {
+    cn:"每间可供出租客房营业毛利润",
+    meaning:"综合反映客房资源带来的利润水平，比RevPAR更关注盈利质量。",
+    formula:"GOPPAR = GOP ÷ 可供出租客房数",
+    departments:"总经理室、财务部、收益管理部",
+    tip:"适合比较不同酒店或不同经营周期的利润效率。"
+  },
+  "NPS": {
+    cn:"净推荐值",
+    meaning:"衡量客户是否愿意向他人推荐酒店，反映客户忠诚度和口碑潜力。",
+    formula:"NPS = 推荐者比例 - 贬损者比例",
+    departments:"前厅部、客房部、餐饮部、市场销售部",
+    tip:"度假型和文化体验型酒店可重点关注NPS。"
+  },
+  "OTA评分": {
+    cn:"在线旅行平台评分",
+    meaning:"反映客户在携程、飞猪、美团等平台上的评价水平，会影响线上转化和品牌口碑。",
+    formula:"OTA评分通常由平台根据客户评价、服务、卫生、设施等维度加权形成。",
+    departments:"前厅部、客房部、餐饮部、市场传播部",
+    tip:"OTA评分是客户体验结果指标，也会反向影响销售。"
+  },
+  "OTA 前台服务评分": {
+    cn:"OTA平台中关于前台服务的评分",
+    meaning:"反映客户对前台接待、入住效率、服务态度等体验的评价。",
+    formula:"由OTA客户评价中前台服务相关评分或关键词统计形成。",
+    departments:"前厅部",
+    tip:"适合前厅部和前厅经理考核，但要避免只追求评分而忽视真实服务。"
+  },
+  "Upsell": {
+    cn:"升级销售/增值销售",
+    meaning:"指员工在服务过程中引导客户购买更高等级房型或增值服务。",
+    formula:"Upsell收入 = 升级销售产生的增量收入；Upsell成功率 = 成功次数 ÷ 推荐次数 × 100%",
+    departments:"前厅部、市场销售部、餐饮部",
+    tip:"应与服务满意度结合考核，避免过度推销。"
+  },
+  "Upsell 收入": {
+    cn:"升级销售收入",
+    meaning:"前厅或销售人员通过房型升级、套餐升级等方式创造的增量收入。",
+    formula:"Upsell收入 = 升级后价格 - 原价格",
+    departments:"前厅部、市场销售部",
+    tip:"适合前厅经理和前台接待员，但权重不宜过高。"
+  },
+  "Upsell 成功率": {
+    cn:"升级销售成功率",
+    meaning:"衡量员工推荐升级产品后的转化效果。",
+    formula:"Upsell成功率 = 升级成功次数 ÷ 升级推荐次数 × 100%",
+    departments:"前厅部、市场销售部",
+    tip:"需要与客户体验指标搭配，防止强推。"
+  },
+  "会员转化率": {
+    cn:"会员转化率",
+    meaning:"反映非会员客户转化为会员的比例，体现客户关系管理能力。",
+    formula:"会员转化率 = 新增会员数 ÷ 可转化客户数 × 100%",
+    departments:"前厅部、市场销售部",
+    tip:"适合商务型酒店和连锁酒店。"
+  },
+  "客户满意度": {
+    cn:"客户满意度",
+    meaning:"反映客户对酒店产品、服务、环境和体验的总体评价。",
+    formula:"客户满意度 = 满意评价数 ÷ 有效评价总数 × 100%，或采用问卷平均得分。",
+    departments:"前厅部、客房部、餐饮部、工程部",
+    tip:"五星级酒店应将客户满意度作为核心客户维度指标。"
+  },
+  "VIP 客户满意度": {
+    cn:"重要客户满意度",
+    meaning:"反映高价值客户、协议客户、会员客户对酒店服务的评价。",
+    formula:"VIP满意度 = VIP客户满意评价数 ÷ VIP有效评价总数 × 100%",
+    departments:"前厅部、市场销售部、房务部",
+    tip:"商务型酒店可重点关注该指标。"
+  },
+  "客户投诉率": {
+    cn:"客户投诉率",
+    meaning:"反映客户对服务、设施、流程不满的发生频率。",
+    formula:"客户投诉率 = 投诉件数 ÷ 接待客户数 × 100%",
+    departments:"前厅部、客房部、餐饮部、工程部",
+    tip:"投诉率需要结合投诉处理率和客户恢复满意度一起看。"
+  },
+  "投诉处理率": {
+    cn:"投诉处理率",
+    meaning:"衡量投诉是否被及时、有效处理。",
+    formula:"投诉处理率 = 已按标准处理投诉数 ÷ 投诉总数 × 100%",
+    departments:"前厅部、客房部、餐饮部",
+    tip:"适合中层管理者，体现现场管理与服务补救能力。"
+  },
+  "入住办理时间": {
+    cn:"平均入住办理时间",
+    meaning:"反映前台办理入住流程效率，会影响客户第一印象。",
+    formula:"平均入住办理时间 = 入住办理总耗时 ÷ 入住办理次数",
+    departments:"前厅部",
+    tip:"不能只追求速度，也要兼顾礼仪、沟通和个性化服务。"
+  },
+  "入住办理效率": {
+    cn:"入住办理效率",
+    meaning:"衡量前厅团队在高峰期快速、准确完成入住手续的能力。",
+    formula:"可用平均办理时间、排队等待时间、办理准确率综合评价。",
+    departments:"前厅部",
+    tip:"适合前厅经理考核。"
+  },
+  "升房销售率": {
+    cn:"升房销售率",
+    meaning:"反映前台或销售人员将客户升级到更高房型的能力。",
+    formula:"升房销售率 = 成功升房订单数 ÷ 可推荐升房订单数 × 100%",
+    departments:"前厅部、市场销售部",
+    tip:"需与客户满意度搭配，避免过度销售。"
+  },
+  "房间清洁合格率": {
+    cn:"房间清洁合格率",
+    meaning:"反映客房清洁是否达到五星级酒店标准。",
+    formula:"房间清洁合格率 = 检查合格房间数 ÷ 检查房间总数 × 100%",
+    departments:"客房部",
+    tip:"适合客房部、客房经理、客房主管和客房服务员。"
+  },
+  "房间周转时间": {
+    cn:"房间周转时间",
+    meaning:"指退房后到房间可再次销售所需时间，影响房态和销售效率。",
+    formula:"平均房间周转时间 = 周转总耗时 ÷ 周转房间数",
+    departments:"客房部、前厅部",
+    tip:"速度与清洁质量需要平衡。"
+  },
+  "布草损耗率": {
+    cn:"布草损耗率",
+    meaning:"衡量床单、毛巾等布草的损耗情况，反映成本控制和操作规范。",
+    formula:"布草损耗率 = 损耗布草数量 ÷ 使用布草总量 × 100%",
+    departments:"客房部",
+    tip:"适合客房部成本控制，但不能牺牲客用品质。"
+  },
+  "翻台率": {
+    cn:"餐厅翻台率",
+    meaning:"反映餐饮座位在一定时间内被重复使用的频次。",
+    formula:"翻台率 = 接待桌次数 ÷ 餐位数",
+    departments:"餐饮部",
+    tip:"翻台率过高可能影响用餐体验，需要与满意度搭配。"
+  },
+  "客单价": {
+    cn:"平均每位客户消费金额",
+    meaning:"反映餐饮或其他消费项目的消费水平。",
+    formula:"客单价 = 销售收入 ÷ 消费人数",
+    departments:"餐饮部、市场销售部",
+    tip:"可用于餐饮经营，但要避免过度推销。"
+  },
+  "上菜时长": {
+    cn:"平均上菜时长",
+    meaning:"反映餐饮出品和服务流程效率。",
+    formula:"平均上菜时长 = 从点单到出菜总耗时 ÷ 订单数",
+    departments:"餐饮部、厨房",
+    tip:"应结合食品质量和顾客体验评价。"
+  },
+  "食品安全合格率": {
+    cn:"食品安全合格率",
+    meaning:"反映餐饮食品安全检查符合标准的比例。",
+    formula:"食品安全合格率 = 合格检查项数 ÷ 检查总项数 × 100%",
+    departments:"餐饮部",
+    tip:"属于底线型指标，权重不一定最高，但必须达标。"
+  },
+  "协议客户增长率": {
+    cn:"企业协议客户增长率",
+    meaning:"反映酒店开发企业协议客户的能力。",
+    formula:"协议客户增长率 = 新增协议客户数 ÷ 期初协议客户数 × 100%",
+    departments:"市场销售部",
+    tip:"商务型和会展型酒店可重点关注。"
+  },
+  "OTA 转化率": {
+    cn:"在线渠道转化率",
+    meaning:"反映OTA浏览客户转化为实际订单的比例。",
+    formula:"OTA转化率 = OTA订单数 ÷ OTA访问或咨询人数 × 100%",
+    departments:"市场销售部、市场传播部",
+    tip:"受价格、图片、评价、房态和品牌影响。"
+  },
+  "招聘达成率": {
+    cn:"招聘达成率",
+    meaning:"反映人力资源部按时完成岗位招聘需求的程度。",
+    formula:"招聘达成率 = 按期到岗人数 ÷ 计划招聘人数 × 100%",
+    departments:"人力资源部",
+    tip:"需要兼顾招聘质量和留任率。"
+  },
+  "员工流失率": {
+    cn:"员工流失率",
+    meaning:"反映员工离职比例，是酒店服务稳定性的重要指标。",
+    formula:"员工流失率 = 离职人数 ÷ 平均员工人数 × 100%",
+    departments:"人力资源部、各部门",
+    tip:"高流失率会影响服务质量和培训成本。"
+  },
+  "培训完成率": {
+    cn:"培训完成率",
+    meaning:"反映员工按计划完成培训的比例。",
+    formula:"培训完成率 = 完成培训人数 ÷ 应参加培训人数 × 100%",
+    departments:"人力资源部、各业务部门",
+    tip:"培训完成率应进一步连接服务行为和客户满意度。"
+  },
+  "员工满意度": {
+    cn:"员工满意度",
+    meaning:"反映员工对工作环境、薪酬、管理和发展机会的评价。",
+    formula:"通常采用员工问卷平均得分或满意比例。",
+    departments:"人力资源部、各部门",
+    tip:"员工满意度会影响服务态度、流失率和客户体验。"
+  },
+  "人工成本率": {
+    cn:"人工成本率",
+    meaning:"反映人工成本占营业收入的比例。",
+    formula:"人工成本率 = 人工成本 ÷ 营业收入 × 100%",
+    departments:"人力资源部、财务部、总经理室",
+    tip:"成本控制不能以牺牲服务质量和员工稳定性为代价。"
+  },
+  "维修响应时间": {
+    cn:"维修响应时间",
+    meaning:"反映工程部接到报修后响应的速度。",
+    formula:"平均维修响应时间 = 响应总耗时 ÷ 报修次数",
+    departments:"工程部",
+    tip:"工程响应速度会直接影响客房体验和投诉率。"
+  },
+  "设备完好率": {
+    cn:"设备完好率",
+    meaning:"反映酒店设施设备处于正常可用状态的比例。",
+    formula:"设备完好率 = 完好设备数 ÷ 设备总数 × 100%",
+    departments:"工程部",
+    tip:"对五星级酒店设施体验非常重要。"
+  },
+  "能耗成本": {
+    cn:"能源消耗成本",
+    meaning:"反映水、电、燃气等能源消耗水平。",
+    formula:"能耗成本可按总额、单位客房能耗或能耗占收入比例计算。",
+    departments:"工程部、财务部",
+    tip:"节能要避免影响客人舒适度。"
+  },
+  "会议交付准时率": {
+    cn:"会议交付准时率",
+    meaning:"反映会场布置、设备调试、服务准备是否按约定时间完成。",
+    formula:"会议交付准时率 = 准时交付会议数 ÷ 会议总数 × 100%",
+    departments:"会务部、工程部、餐饮部",
+    tip:"会展型酒店的核心运营指标。"
+  },
+  "会务客户满意度": {
+    cn:"会务客户满意度",
+    meaning:"反映会议主办方或参会客户对会务服务的评价。",
+    formula:"通常采用会后问卷平均得分或满意比例。",
+    departments:"会务部、市场销售部、餐饮部",
+    tip:"会务满意度影响企业客户复购。"
+  },
+  "宴会收入达成率": {
+    cn:"宴会收入达成率",
+    meaning:"衡量宴会和会议餐饮收入完成预算的程度。",
+    formula:"宴会收入达成率 = 实际宴会收入 ÷ 目标宴会收入 × 100%",
+    departments:"会务部、餐饮部、市场销售部",
+    tip:"会展型酒店可作为财务类结果指标。"
+  },
+  "文化体验满意度": {
+    cn:"文化体验满意度",
+    meaning:"反映客户对文化活动、非遗体验、主题场景等的满意程度。",
+    formula:"文化体验满意度 = 满意评价数 ÷ 有效评价数 × 100%",
+    departments:"文化体验部、市场传播部",
+    tip:"适合文化主题酒店。"
+  },
+  "客户分享率": {
+    cn:"客户分享率",
+    meaning:"反映客户主动在社交媒体或平台分享酒店体验的比例。",
+    formula:"客户分享率 = 分享客户数 ÷ 入住或体验客户数 × 100%",
+    departments:"文化体验部、市场传播部",
+    tip:"可反映体验传播和口碑扩散。"
+  }
+};
+
+function escapeHtml(str){
+  return String(str ?? "").replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function normalizeMetricName(name){
+  const aliases = {
+    "提高 RevPAR":"RevPAR",
+    "提高 ADR":"ADR",
+    "提高 GOP":"GOP",
+    "提高 OTA 评分":"OTA评分",
+    "提高 NPS 推荐值":"NPS",
+    "提高客户满意度":"客户满意度",
+    "提高 VIP 客户满意度":"VIP 客户满意度",
+    "降低客户投诉率":"客户投诉率",
+    "提高会员复购率":"会员转化率",
+    "提高入住办理效率":"入住办理效率",
+    "降低人工成本率":"人工成本率",
+    "提高培训完成率":"培训完成率",
+    "提高员工满意度":"员工满意度",
+    "降低员工流失率":"员工流失率",
+    "提高翻台率":"翻台率",
+    "提高维修响应速度":"维修响应时间",
+    "提高会议交付效率":"会议交付准时率",
+    "提高餐饮收入":"餐饮收入",
+    "提高客房收入":"客房销售收入",
+    "提高营业收入":"GOP",
+    "提高利润率":"GOP",
+    "降低能耗成本":"能耗成本",
+    "服务规范执行率提升":"服务礼仪执行",
+    "客户满意度提升":"客户满意度",
+    "OTA评分提升":"OTA评分",
+    "RevPAR提升":"RevPAR",
+    "营业收入增长":"GOP",
+    "价格策略优化":"ADR",
+    "客房销售效率提升":"客房销售收入",
+    "会议交付效率提升":"会议交付准时率",
+    "团队客户满意度提升":"会务客户满意度",
+    "会务收入增长":"宴会收入达成率",
+    "员工培训完成率提升":"培训完成率",
+    "复购率提升":"会员转化率"
+  };
+  return aliases[name] || name;
+}
+
+function metricLabel(name){
+  const clean = escapeHtml(name);
+  const key = normalizeMetricName(name);
+  if(metricDictionary[key]){
+    return `<span class="metric" title="点击查看指标解释" onclick="showMetric('${escapeHtml(key)}');event.stopPropagation();">${clean}</span>`;
+  }
+  return clean;
+}
+function showMetric(name){
+  const m = metricDictionary[name];
+  if(!m) return;
+  document.getElementById("metricTitle").textContent = name;
+  document.getElementById("metricSubtitle").textContent = m.cn || "";
+  document.getElementById("metricBody").innerHTML = `
+    <p><strong>管理意义：</strong>${escapeHtml(m.meaning || "")}</p>
+    <p><strong>计算公式：</strong></p>
+    <div class="formula">${escapeHtml(m.formula || "暂无固定公式，可根据酒店数据口径设定。")}</div>
+    <p><strong>适用部门：</strong>${escapeHtml(m.departments || "根据岗位和战略目标确定")}</p>
+    <p><strong>教学提示：</strong>${escapeHtml(m.tip || "")}</p>
+  `;
+  document.getElementById("metricModal").classList.add("show");
+}
+function closeMetricModal(){
+  document.getElementById("metricModal").classList.remove("show");
+}
+
+const hotels = {
+  business: {
+    name:"重庆云栖国际酒店", type:"国际商务型五星酒店", location:"重庆江北嘴 CBD",
+    intro:"重庆云栖国际酒店位于重庆江北嘴金融中心，主要服务高端商务客户、国际会议客户和企业协议客户，强调入住效率、会员体系、商务服务和高端服务品质。",
+    tags:["RevPAR","ADR","GOP","VIP 满意度","会员转化率","入住效率","企业客户维护"],
+    bsc:{财务:40,客户:25,内部流程:25,学习成长:10},
+    defaultGoals:["提高营业收入","提高 RevPAR","提高 ADR","提高 VIP 客户满意度","提高会员复购率","提高入住办理效率","提升管理人员领导力"],
+    org:`总经理
+├─ 房务总监
+│  ├─ 前厅经理
+│  │  ├─ 前台接待员
+│  │  ├─ 礼宾员
+│  │  └─ 宾客关系主任
+│  └─ 客房经理
+│     ├─ 客房主管
+│     └─ 客房服务员
+├─ 市场销售总监【核心】
+│  ├─ 销售经理
+│  ├─ 大客户经理
+│  └─ 收益管理专员
+├─ 餐饮总监
+│  ├─ 餐厅经理
+│  └─ 餐厅服务员
+├─ 人力资源经理
+├─ 财务经理
+└─ 工程经理`
+  },
+  resort: {
+    name:"重庆山语温泉度假酒店", type:"高端度假型五星酒店", location:"重庆南山",
+    intro:"重庆山语温泉度假酒店位于重庆南山，主要服务家庭度假、康养、温泉、亲子和休闲客户，强调度假体验、客户复购和情感化服务。",
+    tags:["客户满意度","NPS","复购率","温泉套餐收入","亲子活动体验","员工服务温度"],
+    bsc:{财务:25,客户:40,内部流程:20,学习成长:15},
+    defaultGoals:["提高客户满意度","提高 NPS 推荐值","提高会员复购率","提高餐饮收入","提升服务能力","提高员工满意度"],
+    org:`总经理
+├─ 度假运营总监【核心】
+│  ├─ 温泉中心经理
+│  │  ├─ 温泉服务员
+│  │  └─ 康养顾问
+│  ├─ 亲子活动主管
+│  └─ 康养项目专员
+├─ 房务总监
+│  ├─ 前厅经理
+│  └─ 客房经理
+├─ 餐饮总监
+│  ├─ 中餐厅经理
+│  └─ 宴会服务主管
+├─ 市场销售经理
+├─ 人力资源经理
+└─ 工程安保经理`
+  },
+  culture: {
+    name:"重庆渝州文化酒店", type:"本土文化主题五星酒店", location:"重庆解放碑",
+    intro:"重庆渝州文化酒店位于重庆解放碑，主打巴渝文化、城市旅游和沉浸式体验，强调文化特色、OTA 口碑、旅游转化和客户分享。",
+    tags:["OTA 评分","文化体验满意度","线上转化率","客户分享率","新媒体传播","服务故事化"],
+    bsc:{财务:25,客户:35,内部流程:25,学习成长:15},
+    defaultGoals:["提高 OTA 评分","提高客户满意度","提高会员复购率","提升服务能力","降低客户投诉率","提高营业收入"],
+    org:`总经理
+├─ 文化体验总监【核心】
+│  ├─ 文化活动策划
+│  ├─ 非遗体验讲解员
+│  └─ 客户体验专员
+├─ 房务总监
+│  ├─ 前厅经理
+│  └─ 客房经理
+├─ 餐饮总监
+│  ├─ 巴渝特色餐厅经理
+│  └─ 餐厅服务员
+├─ 市场传播经理【核心】
+│  ├─ OTA 运营专员
+│  └─ 新媒体推广专员
+├─ 人力资源经理
+└─ 工程安保经理`
+  },
+  convention: {
+    name:"重庆天际会展酒店", type:"大型会展商务酒店", location:"重庆悦来会展中心",
+    intro:"重庆天际会展酒店位于重庆悦来会展中心附近，主要服务大型会议、展会、企业年会和商务团队，强调会务收入、团队协作、项目执行和客户交付。",
+    tags:["会务收入","团队客户满意度","会议交付质量","跨部门协同","项目执行效率","宴会收入"],
+    bsc:{财务:35,客户:25,内部流程:30,学习成长:10},
+    defaultGoals:["提高会议交付效率","提高营业收入","提高餐饮收入","提高客户满意度","提升跨部门协同能力","降低服务差错率"],
+    org:`总经理
+├─ 会务运营总监【核心】
+│  ├─ 会务项目经理
+│  ├─ 宴会统筹主管
+│  └─ 会议服务员
+├─ 市场销售总监【核心】
+│  ├─ 会展销售经理
+│  ├─ 企业客户经理
+│  └─ 收益管理专员
+├─ 房务总监
+│  ├─ 前厅经理
+│  └─ 客房经理
+├─ 餐饮总监
+│  ├─ 宴会厅经理
+│  └─ 餐饮服务员
+├─ 工程经理
+├─ 人力资源经理
+└─ 财务经理`
+  }
+};
+
+const goalGroups = {
+  财务目标:["提高营业收入","提高客房收入","提高餐饮收入","提高 RevPAR","提高 ADR","提高 GOP","提高利润率","降低人工成本率","降低能耗成本"],
+  客户目标:["提高客户满意度","提高 VIP 客户满意度","降低客户投诉率","提高会员复购率","提高 OTA 评分","提高 NPS 推荐值"],
+  内部流程目标:["提高入住办理效率","提高清洁效率","提高翻台率","提高维修响应速度","提高会议交付效率","降低服务差错率"],
+  学习成长目标:["降低员工流失率","提高培训完成率","提高员工满意度","提升服务能力","提升管理人员领导力","提升跨部门协同能力"]
+};
+
+const deptIndicators = {
+  前厅部:{结果:["客户满意度","入住办理时间","VIP 投诉率","升房销售率","会员转化率","OTA 前台服务评分"],行为:["主动问候","微笑服务","投诉响应","跨部门沟通","服务礼仪执行"],特质:["服务意识","沟通能力","情绪稳定性","应变能力"]},
+  客房部:{结果:["房间清洁合格率","客诉率","房间周转时间","布草损耗率","返工率","成本控制率"],行为:["操作规范执行","查房标准执行","主动发现问题","安全操作","与前厅协同"],特质:["责任心","细节意识","执行力","吃苦耐劳"]},
+  餐饮部:{结果:["餐饮收入","翻台率","客单价","上菜时长","食品安全合格率","餐饮客户满意度"],行为:["服务礼仪","菜品推荐","个性化服务","投诉处理","团队配合"],特质:["服务热情","沟通表达","应变能力","成本意识"]},
+  市场销售部:{结果:["客房销售收入","协议客户增长率","团队订单数","会议销售额","OTA 转化率","会员增长率"],行为:["客户拜访","销售跟进","市场分析","跨部门协调","客户关系维护"],特质:["商务沟通能力","目标导向","抗压能力","市场敏感度"]},
+  人力资源部:{结果:["招聘达成率","员工流失率","培训完成率","员工满意度","人工成本率","绩效面谈完成率"],行为:["内部服务响应","培训组织","员工沟通","制度执行","文化推动"],特质:["公正性","沟通协调","保密意识","组织能力"]},
+  工程部:{结果:["维修响应时间","设备完好率","能耗成本","安全事故率","客房维修及时率"],行为:["巡检执行","主动预防","安全操作","跨部门响应","应急处理"],特质:["责任心","技术能力","风险意识","执行力"]},
+  会务部:{结果:["会议交付准时率","会务客户满意度","会场布置合格率","会务投诉率","宴会收入达成率"],行为:["项目沟通","现场协调","应急响应","服务跟进","跨部门协同"],特质:["统筹能力","抗压能力","沟通协调","责任心"]},
+  收益管理部:{结果:["RevPAR 达成率","ADR 达成率","收益预测准确率","渠道收益贡献率"],行为:["数据分析","价格策略执行","跨部门沟通"],特质:["商业敏感度","分析能力","谨慎性"]},
+  文化体验部:{结果:["文化体验满意度","活动参与率","客户分享率","OTA 文化评价"],行为:["体验讲解","活动组织","故事化服务"],特质:["文化理解力","表达能力","创新意识"]},
+  度假运营部:{结果:["温泉套餐收入","复购率","亲子活动满意度","康养项目转化率"],行为:["情感化服务","活动组织","客户关怀"],特质:["服务热情","亲和力","组织能力"]},
+  财务部:{结果:["预算执行率","成本控制率","利润率","报表及时率"],行为:["财务支持","风险提示","制度执行"],特质:["严谨性","合规意识","保密意识"]},
+  安保部:{结果:["安全事故率","突发事件响应时间","巡查完成率"],行为:["安全巡查","应急处置","服务协助"],特质:["责任心","风险意识","纪律性"]}
+};
+
+const roleTemplates = {
+  高层:{weight:{结果:70,行为:20,特质:10}, jobs:["总经理","房务总监","餐饮总监","市场销售总监","会务运营总监","文化体验总监","度假运营总监"]},
+  部门中层:{weight:{结果:50,行为:30,特质:20}, jobs:["前厅经理","客房经理","餐饮经理","销售经理","人力资源经理","工程经理","会务项目经理"]},
+  基层人员:{weight:{结果:30,行为:50,特质:20}, jobs:["前台接待员","客房服务员","餐厅服务员","销售代表","工程技工","安保员","会议服务员"]}
+};
+
+const personalIndicatorSamples = {
+  "房务总监":{结果:["客户满意度","RevPAR 贡献率","VIP 投诉率","会员转化率"],行为:["战略执行","跨部门协同","服务文化推动"],特质:["战略思维","领导力","危机处理能力"]},
+  "前厅经理":{结果:["入住办理效率","投诉处理率","Upsell 收入","培训达成率"],行为:["现场督导","服务监督","团队协作","员工辅导"],特质:["沟通协调","压力管理","执行力"]},
+  "前台接待员":{结果:["入住办理时间","Upsell 成功率","会员转化率"],行为:["微笑服务","礼仪规范","主动问候","服务响应","标准话术执行"],特质:["服务意识","情绪稳定性","沟通能力"]},
+  "客房服务员":{结果:["房间清洁效率","返工率","客房投诉率"],行为:["操作规范","主动发现问题","安全操作","服务礼仪"],特质:["责任心","细节意识","吃苦耐劳"]},
+  "餐厅服务员":{结果:["餐饮客户满意度","上菜准确率","客诉率"],行为:["服务礼仪","菜品推荐","个性化服务","团队配合"],特质:["服务热情","沟通表达","应变能力"]},
+  "会务项目经理":{结果:["会议交付准时率","会务客户满意度","会务投诉率"],行为:["现场协调","跨部门协同","应急响应"],特质:["统筹能力","抗压能力","责任心"]}
+};
+
+let state = JSON.parse(localStorage.getItem("hotelPerfState") || "null") || {
+  step:0, completed:{}, hotelKey:null, goals:{}, chains:[], bsc:{}, departments:{}, deptMetrics:{}, roles:{}, personal:{},
+  teamMix:{高层:{team:70,personal:30},部门中层:{team:50,personal:50},基层人员:{team:30,personal:70}},
+  cycles:{高层:{周期:["季度","年度"],方法:["BSC","OKR","经营责任制"]},部门中层:{周期:["月度","季度"],方法:["KPI","BSC","360 评价"]},基层人员:{周期:["周","月"],方法:["KPI","行为观察","客户评价"]}},
+  applications:["绩效奖金","培训发展","晋升","人才盘点"],
+  reportLocked:false, reportHtml:""
+};
+
+function saveState(show=false){
+  localStorage.setItem("hotelPerfState", JSON.stringify(state));
+  if(show) alert("已保存当前设计。");
+  renderNav();
+}
+function resetAll(){
+  if(confirm("确定清空全部进度吗？")){
+    localStorage.removeItem("hotelPerfState");
+    location.reload();
+  }
+}
+function renderNav(){
+  const s = document.getElementById("steps");
+  s.innerHTML = steps.map((x,i)=>`<div class="step ${i===state.step?'active':''} ${state.completed[i]?'done':''}" onclick="goStep(${i})"><span class="dot">${state.completed[i]?'✓':i+1}</span><span>${x[0]}</span></div>`).join("");
+  document.getElementById("progress").style.width = `${Object.keys(state.completed).length/steps.length*100}%`;
+}
+function goStep(i){ state.step=i; saveState(); render(); }
+function prevStep(){ if(state.step>0){ state.step--; saveState(); render(); } }
+function nextStep(){
+  if(!validateStep()) return;
+  state.completed[state.step]=true;
+  if(state.step<steps.length-1) state.step++;
+  saveState();
+  render();
+}
+function validateWeights(obj, label){
+  const sum = Object.values(obj||{}).reduce((a,b)=>a+Number(b||0),0);
+  if(Math.round(sum)!==100){ alert(`${label}权重合计必须为100%，当前为 ${sum}%`); return false; }
+  return true;
+}
+function validateStep(){
+  if(state.step===0 && !state.hotelKey){ alert("请先选择酒店案例。"); return false; }
+  if(state.step===1) return validateWeights(state.goals, "经营目标");
+  if(state.step===3) return validateWeights(state.bsc, "BSC维度");
+  if(state.step===4) return validateWeights(state.departments, "部门");
+  if(state.step===6){
+    for(const k in state.roles){
+      const w = state.roles[k].weight;
+      if(!validateWeights(w, `${k}指标结构`)) return false;
+    }
+  }
+  if(state.step===8){
+    for(const k in state.teamMix){
+      const mix = state.teamMix[k];
+      if(Number(mix.team)+Number(mix.personal)!==100){ alert(`${k}的个人/团队权重合计必须为100%`); return false; }
+    }
+  }
+  return true;
+}
+function render(){
+  renderNav();
+  document.getElementById("pageTitle").textContent = steps[state.step][0];
+  document.getElementById("pageDesc").textContent = steps[state.step][1];
+  document.getElementById("prevBtn").disabled = state.step===0;
+  document.getElementById("nextBtn").textContent = state.step===steps.length-1 ? "完成" : "下一步";
+  const fns = [renderHotel, renderGoals, renderMap, renderBsc, renderDepartments, renderDeptMetrics, renderRoles, renderPersonal, renderTeamMix, renderCycles, renderApplications, renderReport];
+  fns[state.step]();
+}
+
+function renderHotel(){
+  const c = document.getElementById("content");
+  c.innerHTML = `<div class="hint">请先选择一个酒店情境。不同酒店类型会影响战略目标、BSC权重、核心部门和岗位结构。</div>
+  <div class="grid two">${Object.entries(hotels).map(([key,h])=>`
+    <div class="card hotel-card ${state.hotelKey===key?'selected':''}" onclick="selectHotel('${key}')">
+      <h3>${h.name}</h3>
+      <div><span class="tag">${h.type}</span><span class="tag">${h.location}</span></div>
+      <p class="muted">${h.intro}</p>
+      <div>${h.tags.map(t=>`<span class="tag">${metricLabel(t)}</span>`).join("")}</div>
+      <h3 style="margin-top:14px;">岗位图</h3>
+      <div class="org">${markCore(h.org)}</div>
+    </div>`).join("")}</div>`;
+}
+function markCore(txt){ return txt.replaceAll("【核心】","<span class='tag core'>核心</span>"); }
+function selectHotel(key){
+  state.hotelKey=key;
+  const h=hotels[key];
+  state.bsc = {...h.bsc};
+  const selected = h.defaultGoals;
+  state.goals = {};
+  selected.forEach((g,i)=> state.goals[g] = Math.floor(100/selected.length));
+  let diff = 100-Object.values(state.goals).reduce((a,b)=>a+b,0);
+  if(selected[0]) state.goals[selected[0]] += diff;
+  autoChains();
+  autoDepartments();
+  saveState(); render();
+}
+function renderGoals(){
+  const h = hotels[state.hotelKey];
+  let html = `<div class="hint">经营目标是绩效体系的起点。系统已根据“${h.name}”默认勾选部分目标，您可调整并确保总权重为100%。</div>`;
+  html += `<div class="grid two">`;
+  Object.entries(goalGroups).forEach(([group,items])=>{
+    html += `<div class="card"><h3>${group}</h3>`;
+    items.forEach(item=>{
+      const checked = state.goals[item]!==undefined;
+      html += `<div class="item-row"><label><input type="checkbox" ${checked?'checked':''} onchange="toggleGoal('${item}',this.checked)"> ${metricLabel(item)}</label>
+      <input type="number" min="0" max="100" value="${checked?state.goals[item]:0}" ${checked?'':'disabled'} onchange="state.goals['${item}']=Number(this.value);saveState();renderGoals();">
+      <span class="type small">权重%</span></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div><div class="${sumClass(state.goals)}">${sumText(state.goals)}</div>${riskTips()}`;
+  document.getElementById("content").innerHTML = html;
+}
+function toggleGoal(item,on){
+  if(on) state.goals[item]=10; else delete state.goals[item];
+  autoChains(); autoDepartments(); saveState(); renderGoals();
+}
+function sum(obj){ return Object.values(obj||{}).reduce((a,b)=>a+Number(b||0),0); }
+function sumClass(obj){ return `sum ${Math.round(sum(obj))===100?'ok':'bad'}`; }
+function sumText(obj){ return `当前合计：${sum(obj)}% ${Math.round(sum(obj))===100?'✓':'（需调整为100%）'}`; }
+
+function autoChains(){
+  const gs=Object.keys(state.goals);
+  const chains=[];
+  if(gs.some(g=>g.includes("客户")||g.includes("OTA")||g.includes("NPS"))) chains.push(["提高培训完成率","服务规范执行率提升","客户满意度提升","OTA评分提升","RevPAR提升"]);
+  if(gs.some(g=>g.includes("RevPAR")||g.includes("ADR")||g.includes("营业收入"))) chains.push(["收益管理能力提升","价格策略优化","客房销售效率提升","RevPAR提升","营业收入增长"]);
+  if(gs.some(g=>g.includes("会议")||g.includes("协同"))) chains.push(["跨部门协同能力提升","会务流程优化","会议交付效率提升","团队客户满意度提升","会务收入增长"]);
+  if(gs.some(g=>g.includes("员工")||g.includes("培训")||g.includes("服务能力"))) chains.push(["员工培训完成率提升","员工服务能力提升","服务差错率下降","客户体验改善","复购率提升"]);
+  if(chains.length===0) chains.push(["员工能力提升","流程效率提升","客户体验改善","经营结果改善"]);
+  state.chains=chains;
+}
+function renderMap(){
+  let html = `<div class="hint">战略地图体现“学习成长 → 内部流程 → 客户 → 财务”的因果逻辑。可保留、删除或新增因果链。</div>
+  <div class="grid">`;
+  state.chains.forEach((ch,idx)=>{
+    html += `<div class="card"><label><input type="checkbox" checked onchange="state.chains.splice(${idx},1);saveState();renderMap();"> 保留此因果链</label>
+    <div class="chain">${ch.map((n,i)=>`<span class="node">${metricLabel(n)}</span>${i<ch.length-1?'<span class="arrow">→</span>':''}`).join("")}</div></div>`;
+  });
+  html += `</div><div class="card"><h3>新增因果链</h3><p class="muted">用“→”分隔，例如：培训提升→服务质量提升→客户满意度提升→收入增长</p>
+  <input id="newChain" type="text" placeholder="输入新的战略因果链">
+  <button style="margin-top:10px;" onclick="addChain()">新增</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+function addChain(){
+  const v=document.getElementById("newChain").value.trim();
+  if(v){ state.chains.push(v.split("→").map(x=>x.trim()).filter(Boolean)); saveState(); renderMap(); }
+}
+function renderBsc(){
+  let html = `<div class="hint">BSC四个维度需合计100%。不同酒店类型对应不同绩效重点。</div><div class="card">`;
+  Object.keys(state.bsc).forEach(k=>{
+    html += `<div class="item-row"><strong>${k}</strong><input type="number" min="0" max="100" value="${state.bsc[k]}" onchange="state.bsc['${k}']=Number(this.value);saveState();renderBsc();"><span class="type small">权重%</span></div>`;
+  });
+  html += `</div><div class="${sumClass(state.bsc)}">${sumText(state.bsc)}</div>${riskTips()}`;
+  document.getElementById("content").innerHTML = html;
+}
+function autoDepartments(){
+  const gs=Object.keys(state.goals).join(" ");
+  let deps={};
+  if(gs.includes("RevPAR")||gs.includes("ADR")||gs.includes("营业收入")) deps={"市场销售部":30,"收益管理部":25,"前厅部":25,"客房部":10,"财务部":10};
+  else if(gs.includes("会议")||hotels[state.hotelKey]?.type.includes("会展")) deps={"会务部":35,"市场销售部":25,"餐饮部":20,"工程部":10,"前厅部":10};
+  else if(hotels[state.hotelKey]?.type.includes("度假")) deps={"度假运营部":30,"前厅部":20,"客房部":20,"餐饮部":15,"人力资源部":15};
+  else if(hotels[state.hotelKey]?.type.includes("文化")) deps={"文化体验部":30,"市场销售部":20,"前厅部":20,"餐饮部":15,"客房部":15};
+  else deps={"前厅部":35,"客房部":30,"餐饮部":20,"工程部":10,"人力资源部":5};
+  state.departments=deps;
+}
+function renderDepartments(){
+  const all=Object.keys(deptIndicators);
+  let html = `<div class="hint">系统根据经营目标识别主责、协同与支撑部门。请调整部门权重，合计100%。</div><div class="grid two">`;
+  all.forEach(d=>{
+    const checked=state.departments[d]!==undefined;
+    const role = checked ? (state.departments[d]>=25?"核心部门":state.departments[d]>=10?"协同部门":"支撑部门") : "未选择";
+    html += `<div class="card"><div class="item-row"><label><input type="checkbox" ${checked?'checked':''} onchange="toggleDept('${d}',this.checked)"> <strong>${d}</strong> <span class="tag ${role==='核心部门'?'core':''}">${role}</span></label>
+    <input type="number" min="0" max="100" value="${checked?state.departments[d]:0}" ${checked?'':'disabled'} onchange="state.departments['${d}']=Number(this.value);saveState();renderDepartments();"><span class="type small">权重%</span></div></div>`;
+  });
+  html += `</div><div class="${sumClass(state.departments)}">${sumText(state.departments)}</div>${riskTips()}`;
+  document.getElementById("content").innerHTML = html;
+}
+function toggleDept(d,on){ if(on) state.departments[d]=10; else delete state.departments[d]; saveState(); renderDepartments(); }
+
+let activeDept = null;
+function ensureDeptMetrics(dept){
+  if(!state.deptMetrics[dept]){
+    state.deptMetrics[dept]={};
+    Object.entries(deptIndicators[dept]).forEach(([type,items])=>{
+      state.deptMetrics[dept][type]={};
+      items.slice(0, Math.min(3,items.length)).forEach((m,i)=> state.deptMetrics[dept][type][m]=Math.round(100/(Math.min(3,items.length)*3)));
+    });
+  }
+}
+function renderDeptMetrics(){
+  const deps=Object.keys(state.departments);
+  if(!activeDept || !deps.includes(activeDept)) activeDept=deps[0];
+  if(!activeDept){ document.getElementById("content").innerHTML="<div class='hint'>请先在上一步选择部门。</div>"; return; }
+  ensureDeptMetrics(activeDept);
+  let html = `<div class="hint">部门指标分为结果、行为、特质三类。系统默认勾选部分指标，学生可调整。</div>
+  <div class="tabs">${deps.map(d=>`<button class="tab ${d===activeDept?'active':''}" onclick="activeDept='${d}';renderDeptMetrics()">${d}</button>`).join("")}</div>
+  <div class="grid three">`;
+  Object.entries(deptIndicators[activeDept]).forEach(([type,items])=>{
+    html += `<div class="card"><h3>${activeDept} · ${type}指标</h3>`;
+    items.forEach(m=>{
+      const checked=state.deptMetrics[activeDept][type][m]!==undefined;
+      html += `<div class="item-row"><label><input type="checkbox" ${checked?'checked':''} onchange="toggleDeptMetric('${activeDept}','${type}','${m}',this.checked)"> ${metricLabel(m)}</label>
+      <input type="number" value="${checked?state.deptMetrics[activeDept][type][m]:0}" ${checked?'':'disabled'} onchange="state.deptMetrics['${activeDept}']['${type}']['${m}']=Number(this.value);saveState();">
+      <span class="type small">权重%</span></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div>${riskTips()}`;
+  document.getElementById("content").innerHTML=html;
+}
+function toggleDeptMetric(d,t,m,on){ ensureDeptMetrics(d); if(on) state.deptMetrics[d][t][m]=10; else delete state.deptMetrics[d][t][m]; saveState(); renderDeptMetrics(); }
+
+function renderRoles(){
+  Object.entries(roleTemplates).forEach(([level,obj])=>{
+    if(!state.roles[level]) state.roles[level]={jobs:{},weight:{...obj.weight}};
+    obj.jobs.slice(0,2).forEach(j=>{ if(state.roles[level].jobs[j]===undefined) state.roles[level].jobs[j]=true; });
+  });
+  let html = `<div class="hint">不同层级的绩效结构不同：高层重结果，中层重结果与行为并重，基层重服务行为与标准执行。</div><div class="grid three">`;
+  Object.entries(roleTemplates).forEach(([level,obj])=>{
+    html += `<div class="card"><h3>${level}</h3><div class="muted">默认结构：结果${obj.weight.结果}%、行为${obj.weight.行为}%、特质${obj.weight.特质}%</div>`;
+    Object.keys(state.roles[level].weight).forEach(k=>{
+      html += `<div class="item-row"><strong>${k}指标</strong><input type="number" value="${state.roles[level].weight[k]}" onchange="state.roles['${level}'].weight['${k}']=Number(this.value);saveState();renderRoles();"><span class="type small">%</span></div>`;
+    });
+    html += `<h3 style="margin-top:12px;">选择岗位</h3>`;
+    obj.jobs.forEach(j=>{
+      const checked=!!state.roles[level].jobs[j];
+      html += `<label style="display:block;margin:8px 0;"><input type="checkbox" ${checked?'checked':''} onchange="state.roles['${level}'].jobs['${j}']=this.checked;saveState();"> ${j}</label>`;
+    });
+    html += `<div class="${sumClass(state.roles[level].weight)}">${sumText(state.roles[level].weight)}</div></div>`;
+  });
+  html += `</div>${riskTips()}`;
+  document.getElementById("content").innerHTML=html;
+}
+function getSelectedJobs(){
+  const jobs=[];
+  Object.entries(state.roles).forEach(([level,data])=>{
+    Object.entries(data.jobs||{}).forEach(([j,on])=>{ if(on) jobs.push({level,job:j}); });
+  });
+  return jobs;
+}
+let activeJob = null;
+function ensurePersonal(job){
+  if(!state.personal[job]){
+    const sample=personalIndicatorSamples[job] || {结果:["目标达成率","客户满意度"],行为:["规范执行","团队协作"],特质:["责任心","沟通能力"]};
+    state.personal[job]={};
+    Object.entries(sample).forEach(([type,items])=>{
+      state.personal[job][type]={};
+      items.slice(0,3).forEach(m=>state.personal[job][type][m]=Math.round(100/(Math.min(3,items.length)*3)));
+    });
+  }
+}
+function renderPersonal(){
+  const jobs=getSelectedJobs();
+  if(!jobs.length){ document.getElementById("content").innerHTML="<div class='hint'>请先在上一步选择岗位。</div>"; return; }
+  if(!activeJob || !jobs.find(x=>x.job===activeJob)) activeJob=jobs[0].job;
+  ensurePersonal(activeJob);
+  const sample=personalIndicatorSamples[activeJob] || {结果:["目标达成率","客户满意度"],行为:["规范执行","团队协作"],特质:["责任心","沟通能力"]};
+  let html=`<div class="hint">系统根据岗位层级和酒店服务特点推荐个人绩效指标。基层岗位应特别重视行为指标。</div>
+  <div class="tabs">${jobs.map(x=>`<button class="tab ${x.job===activeJob?'active':''}" onclick="activeJob='${x.job}';renderPersonal()">${x.job}</button>`).join("")}</div>
+  <div class="grid three">`;
+  Object.entries(sample).forEach(([type,items])=>{
+    html+=`<div class="card"><h3>${activeJob} · ${type}指标</h3>`;
+    items.forEach(m=>{
+      const checked=state.personal[activeJob][type][m]!==undefined;
+      html+=`<div class="item-row"><label><input type="checkbox" ${checked?'checked':''} onchange="togglePersonal('${activeJob}','${type}','${m}',this.checked)"> ${metricLabel(m)}</label>
+      <input type="number" value="${checked?state.personal[activeJob][type][m]:0}" ${checked?'':'disabled'} onchange="state.personal['${activeJob}']['${type}']['${m}']=Number(this.value);saveState();">
+      <span class="type small">权重%</span></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`</div>${riskTips()}`;
+  document.getElementById("content").innerHTML=html;
+}
+function togglePersonal(j,t,m,on){ ensurePersonal(j); if(on) state.personal[j][t][m]=10; else delete state.personal[j][t][m]; saveState(); renderPersonal(); }
+
+function renderTeamMix(){
+  let html=`<div class="hint">最终绩效得分 = 个人绩效得分 × 个人权重 + 团队/部门绩效得分 × 团队权重。高层更多承担整体结果，基层更多体现个人服务行为。</div><div class="grid three">`;
+  Object.keys(state.teamMix).forEach(level=>{
+    const m=state.teamMix[level];
+    html+=`<div class="card"><h3>${level}</h3>
+    <div class="item-row"><strong>团队/部门绩效</strong><input type="number" value="${m.team}" onchange="state.teamMix['${level}'].team=Number(this.value);saveState();renderTeamMix();"><span class="type small">%</span></div>
+    <div class="item-row"><strong>个人绩效</strong><input type="number" value="${m.personal}" onchange="state.teamMix['${level}'].personal=Number(this.value);saveState();renderTeamMix();"><span class="type small">%</span></div>
+    <div class="${Number(m.team)+Number(m.personal)===100?'sum ok':'sum bad'}">当前合计：${Number(m.team)+Number(m.personal)}%</div>
+    <p class="muted">示例：个人86分，团队90分，最终=${(86*m.personal/100+90*m.team/100).toFixed(1)}分</p></div>`;
+  });
+  html+=`</div>`;
+  document.getElementById("content").innerHTML=html;
+}
+function renderCycles(){
+  const methods=["KPI","BSC","OKR","360 评价","经营责任制","行为观察","服务质量检查","客户评价"];
+  const periods=["周","月","季度","年度"];
+  let html=`<div class="hint">BSC适合整体和部门，KPI适合标准化岗位，OKR适合战略突破，360评价适合管理者行为评价。</div><div class="grid three">`;
+  Object.keys(state.cycles).forEach(level=>{
+    html+=`<div class="card"><h3>${level}</h3><h3>考核周期</h3>`;
+    periods.forEach(p=> html+=`<label style="display:block;margin:8px 0;"><input type="checkbox" ${state.cycles[level].周期.includes(p)?'checked':''} onchange="toggleArray(state.cycles['${level}'].周期,'${p}',this.checked)"> ${p}</label>`);
+    html+=`<h3 style="margin-top:12px;">考核方法</h3>`;
+    methods.forEach(m=> html+=`<label style="display:block;margin:8px 0;"><input type="checkbox" ${state.cycles[level].方法.includes(m)?'checked':''} onchange="toggleArray(state.cycles['${level}'].方法,'${m}',this.checked)"> ${m}</label>`);
+    html+=`</div>`;
+  });
+  html+=`</div>`;
+  document.getElementById("content").innerHTML=html;
+}
+function toggleArray(arr,item,on){ const i=arr.indexOf(item); if(on&&i<0) arr.push(item); if(!on&&i>=0) arr.splice(i,1); saveState(); }
+function renderApplications(){
+  const apps=["绩效奖金","调薪","晋升","培训发展","岗位调整","末位辅导","人才盘点","评优评先"];
+  let html=`<div class="hint">绩效结果不应只用于惩罚，应兼顾激励、发展、服务改进和人才管理。</div><div class="card grid two">`;
+  apps.forEach(a=> html+=`<label><input type="checkbox" ${state.applications.includes(a)?'checked':''} onchange="toggleArray(state.applications,'${a}',this.checked);renderApplications();"> ${a}</label>`);
+  html+=`</div>${riskTips()}`;
+  document.getElementById("content").innerHTML=html;
+}
+function riskTips(){
+  const tips=[];
+  if((state.bsc.财务||0)>50) tips.push("财务权重较高，可能导致员工忽视客户体验。");
+  if((state.bsc.客户||0)<20) tips.push("客户目标权重较低，五星级酒店通常需要重视客户体验。");
+  const maxDept=Math.max(0,...Object.values(state.departments||{}));
+  if(maxDept>60) tips.push("部门权重过于集中，酒店服务通常需要跨部门协同。");
+  if(!state.applications?.some(x=>["培训发展","人才盘点","晋升"].includes(x))) tips.push("绩效结果建议结合发展、培训或晋升，而不仅是奖惩。");
+  return tips.length?`<div class="hint"><strong>教学提示：</strong><br>${tips.map(t=>"• "+t).join("<br>")}</div>`:"";
+}
+function renderReport(){
+  const report = makeReport();
+  let html = `<div class="${state.reportLocked?'lock':'hint'}">${state.reportLocked?'方案已确认锁定。':'请预览方案，可返回任一步骤修改，也可确认并下载。'}</div>
+  <div class="buttons" style="position:static;background:none;justify-content:flex-start;padding:0;margin-bottom:12px;">
+    <button onclick="state.reportHtml=makeReport();state.reportLocked=false;saveState();renderReport()">重新生成预览</button>
+    <button class="gold" onclick="confirmReport()">确认方案</button>
+    <button onclick="downloadReport()">下载HTML方案</button>
+    <button class="secondary" onclick="window.print()">打印/导出PDF</button>
+  </div>
+  <div class="report" id="report" contenteditable="${state.reportLocked?'false':'true'}">${state.reportHtml || report}</div>`;
+  document.getElementById("content").innerHTML=html;
+}
+function confirmReport(){
+  state.reportHtml=document.getElementById("report").innerHTML;
+  state.reportLocked=true; saveState(); renderReport();
+}
+function downloadReport(){
+  const content = state.reportHtml || document.getElementById("report").innerHTML;
+  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>五星级酒店绩效考核方案</title><style>body{font-family:Microsoft YaHei,Arial;line-height:1.7;padding:36px;}table{border-collapse:collapse;width:100%;margin:12px 0;}td,th{border:1px solid #aaa;padding:8px;}th{background:#eee;}pre{white-space:pre-wrap;background:#f7f7f7;padding:12px;}</style></head><body>${content}</body></html>`;
+  const blob = new Blob([full], {type:"text/html;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="五星级酒店绩效考核方案.html";
+  a.click();
+}
+function tableFromObj(obj, headers=["项目","权重"]){
+  return `<table><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>${Object.entries(obj||{}).map(([k,v])=>`<tr><td>${k}</td><td>${v}%</td></tr>`).join("")}</table>`;
+}
+function makeReport(){
+  const h=hotels[state.hotelKey] || {};
+  let html=`<h1>《${h.name||"五星级酒店"}绩效考核方案》</h1>
+  <h2>一、酒店基本情况</h2>
+  <table><tr><th>酒店名称</th><td>${h.name||""}</td></tr><tr><th>类型</th><td>${h.type||""}</td></tr><tr><th>地点</th><td>${h.location||""}</td></tr><tr><th>简介</th><td>${h.intro||""}</td></tr></table>
+  <h2>二、酒店组织结构与岗位图</h2><pre>${h.org||""}</pre>
+  <h2>三、绩效考核设计思路</h2><p>本方案按照“酒店战略—战略地图—BSC维度—部门责任—岗位绩效—个人与团队绩效结合”的逻辑设计，兼顾结果指标、行为指标与特质指标。</p>
+  <h2>四、经营目标权重表</h2>${tableFromObj(state.goals)}
+  <h2>五、战略地图因果链表</h2><table><tr><th>序号</th><th>因果链</th></tr>${(state.chains||[]).map((c,i)=>`<tr><td>${i+1}</td><td>${c.join(" → ")}</td></tr>`).join("")}</table>
+  <h2>六、BSC 维度与权重</h2>${tableFromObj(state.bsc)}
+  <h2>七、部门责任与权重</h2>${tableFromObj(state.departments,["部门","权重"])}
+  <h2>八、部门绩效指标体系</h2>`;
+  Object.entries(state.deptMetrics||{}).forEach(([d,data])=>{
+    html+=`<h3>${d}</h3><table><tr><th>指标类型</th><th>指标</th><th>权重</th></tr>`;
+    Object.entries(data).forEach(([t,items])=> Object.entries(items).forEach(([m,w])=> html+=`<tr><td>${t}</td><td>${metricLabel(m)}</td><td>${w}%</td></tr>`));
+    html+=`</table>`;
+  });
+  html+=`<h2>九、岗位层级指标结构表</h2><table><tr><th>层级</th><th>结果</th><th>行为</th><th>特质</th><th>选择岗位</th></tr>`;
+  Object.entries(state.roles||{}).forEach(([level,data])=>{
+    html+=`<tr><td>${level}</td><td>${data.weight.结果}%</td><td>${data.weight.行为}%</td><td>${data.weight.特质}%</td><td>${Object.entries(data.jobs||{}).filter(x=>x[1]).map(x=>x[0]).join("、")}</td></tr>`;
+  });
+  html+=`</table><h2>十、个人绩效指标表</h2>`;
+  Object.entries(state.personal||{}).forEach(([j,data])=>{
+    html+=`<h3>${j}</h3><table><tr><th>指标类型</th><th>指标</th><th>权重</th></tr>`;
+    Object.entries(data).forEach(([t,items])=> Object.entries(items).forEach(([m,w])=> html+=`<tr><td>${t}</td><td>${metricLabel(m)}</td><td>${w}%</td></tr>`));
+    html+=`</table>`;
+  });
+  html+=`<h2>十一、个人与团队绩效结合表</h2><table><tr><th>层级</th><th>团队/部门绩效</th><th>个人绩效</th><th>公式</th></tr>`;
+  Object.entries(state.teamMix||{}).forEach(([l,m])=> html+=`<tr><td>${l}</td><td>${m.team}%</td><td>${m.personal}%</td><td>最终得分=个人得分×${m.personal}%+团队/部门得分×${m.team}%</td></tr>`);
+  html+=`</table><h2>十二、考核周期与方法表</h2><table><tr><th>层级</th><th>周期</th><th>方法</th></tr>`;
+  Object.entries(state.cycles||{}).forEach(([l,c])=> html+=`<tr><td>${l}</td><td>${c.周期.join("、")}</td><td>${c.方法.join("、")}</td></tr>`);
+  html+=`</table><h2>十三、绩效结果应用</h2><p>${(state.applications||[]).join("、")}</p>
+  <h2>十四、风险提示与优化建议</h2><p>建议持续检查财务指标与客户体验指标之间的平衡，避免过度强调短期收入而损害服务质量；基层岗位应强化行为指标，管理层应强化经营结果与团队协同。</p>`;
+  return html;
+}
+render();
+</script>
+</body>
+</html>
